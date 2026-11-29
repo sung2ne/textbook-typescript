@@ -1,22 +1,24 @@
 import { Router, Request, Response } from 'express';
-import type { Todo, CreateTodoDto, UpdateTodoDto, TodoParams, ApiResponse } from '../types/todo.js';
+import type { CreateTodoDto, UpdateTodoDto, TodoParams, ApiResponse } from '../types/todo.js';
+import { prisma, isRecordNotFound } from '../db/prisma.js';
+import type { Todo } from '@prisma/client';
 import { validateBody, isCreateTodoDto, isUpdateTodoDto, validateId } from '../middleware/validate.js';
 
 const router = Router();
 
-let todos: Todo[] = [];
-let nextId = 1;
-
-router.get('/', (_req: Request, res: Response<ApiResponse<Todo[]>>) => {
+router.get('/', async (_req: Request, res: Response<ApiResponse<Todo[]>>) => {
+  const todos = await prisma.todo.findMany({
+    orderBy: { createdAt: 'desc' },
+  });
   res.json({ data: todos });
 });
 
 router.get(
   '/:id',
   validateId,
-  (req: Request<TodoParams>, res: Response<ApiResponse<Todo> | { error: string }>) => {
+  async (req: Request<TodoParams>, res: Response<ApiResponse<Todo> | { error: string }>) => {
     const id = parseInt(req.params.id, 10);
-    const todo = todos.find((t) => t.id === id);
+    const todo = await prisma.todo.findUnique({ where: { id } });
 
     if (!todo) {
       res.status(404).json({ error: `id ${id}인 할 일을 찾을 수 없습니다.` });
@@ -30,18 +32,13 @@ router.get(
 router.post(
   '/',
   validateBody(isCreateTodoDto),
-  (req: Request<{}, ApiResponse<Todo>, CreateTodoDto>, res: Response<ApiResponse<Todo>>) => {
+  async (req: Request<{}, ApiResponse<Todo>, CreateTodoDto>, res: Response<ApiResponse<Todo>>) => {
     const { title } = req.body;
 
-    const todo: Todo = {
-      id: nextId++,
-      title,
-      completed: false,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    const todo = await prisma.todo.create({
+      data: { title },
+    });
 
-    todos.push(todo);
     res.status(201).json({ data: todo, message: '할 일이 생성되었습니다.' });
   }
 );
@@ -50,39 +47,35 @@ router.patch(
   '/:id',
   validateId,
   validateBody(isUpdateTodoDto),
-  (
+  async (
     req: Request<TodoParams, ApiResponse<Todo>, UpdateTodoDto>,
     res: Response<ApiResponse<Todo> | { error: string }>
   ) => {
     const id = parseInt(req.params.id, 10);
-    const index = todos.findIndex((t) => t.id === id);
 
-    if (index === -1) {
+    try {
+      const todo = await prisma.todo.update({
+        where: { id },
+        data: req.body,
+      });
+      res.json({ data: todo });
+    } catch (e) {
+      if (!isRecordNotFound(e)) throw e;
       res.status(404).json({ error: `id ${id}인 할 일을 찾을 수 없습니다.` });
-      return;
     }
-
-    todos[index] = {
-      ...todos[index],
-      ...req.body,
-      updatedAt: new Date(),
-    };
-
-    res.json({ data: todos[index] });
   }
 );
 
-router.delete('/:id', validateId, (req: Request<TodoParams>, res: Response) => {
+router.delete('/:id', validateId, async (req: Request<TodoParams>, res: Response) => {
   const id = parseInt(req.params.id, 10);
-  const index = todos.findIndex((t) => t.id === id);
 
-  if (index === -1) {
+  try {
+    await prisma.todo.delete({ where: { id } });
+    res.status(204).send();
+  } catch (e) {
+    if (!isRecordNotFound(e)) throw e;
     res.status(404).json({ error: `id ${id}인 할 일을 찾을 수 없습니다.` });
-    return;
   }
-
-  todos.splice(index, 1);
-  res.status(204).send();
 });
 
 export default router;
