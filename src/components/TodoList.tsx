@@ -1,14 +1,24 @@
-import type { Todo } from '../types/todo';
+import { useTodoContext } from '../context/TodoContext';
 import TodoItem from './TodoItem';
 
-interface TodoListProps {
-  todos: Todo[];
-  onToggle: (id: number) => void;
-  onDelete: (id: number) => void;
-}
+function TodoList() {
+  const { state, dispatch } = useTodoContext();
 
-function TodoList({ todos, onToggle, onDelete }: TodoListProps) {
-  if (todos.length === 0) {
+  const filteredTodos = state.todos.filter((todo) => {
+    if (state.filter === 'active') return !todo.completed;
+    if (state.filter === 'completed') return todo.completed;
+    return true;
+  });
+
+  const handleToggle = (id: number) => {
+    dispatch({ type: 'TOGGLE_TODO', payload: id });
+  };
+
+  const handleDelete = (id: number) => {
+    dispatch({ type: 'DELETE_TODO', payload: id });
+  };
+
+  if (filteredTodos.length === 0) {
     return (
       <div className="empty-state">
         <p>할 일이 없습니다. 새로운 할 일을 추가해보세요.</p>
@@ -18,12 +28,12 @@ function TodoList({ todos, onToggle, onDelete }: TodoListProps) {
 
   return (
     <ul className="todo-list">
-      {todos.map((todo) => (
+      {filteredTodos.map((todo) => (
         <TodoItem
           key={todo.id}
           todo={todo}
-          onToggle={onToggle}
-          onDelete={onDelete}
+          onToggle={handleToggle}
+          onDelete={handleDelete}
         />
       ))}
     </ul>
