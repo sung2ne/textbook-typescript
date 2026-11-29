@@ -4,14 +4,21 @@
     "module": "commonjs",
     "outDir": "./dist",
     "rootDir": "./src",
-    "allowJs": true,
-    "checkJs": false,
-    "strict": false,
-    "noImplicitAny": false,
+    "allowJs": false,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "resolveJsonModule": true
-  },
-  "include": ["src"],
-  "exclude": ["node_modules", "dist"]
+    "resolveJsonModule": true,
+
+    // strict 옵션 점진적 적용 현황 (날짜는 예시, 2024-01-15 기준)
+    "strict": false,
+    "noImplicitAny": true,                 // 2024-01-10 완료
+    "strictNullChecks": true,              // 2024-01-15 완료
+    "strictFunctionTypes": true,           // 진행 중
+    "strictBindCallApply": false,          // 예정
+    "strictPropertyInitialization": false, // 예정
+    "noImplicitThis": false,               // 예정
+    "useUnknownInCatchVariables": false,   // 예정
+    "strictBuiltinIteratorReturn": false,  // 예정
+    "alwaysStrict": false                  // 예정
+  }
 }
