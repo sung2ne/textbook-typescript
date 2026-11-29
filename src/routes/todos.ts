@@ -1,10 +1,12 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import type { Todo as SharedTodo, CreateTodoDto, UpdateTodoDto, ApiResponse } from '@todo/types';
 import { prisma, isRecordNotFound } from '../db/prisma.js';
 import type { Todo } from '@prisma/client';
 import { validateBody, isCreateTodoDto, isUpdateTodoDto, validateId } from '../middleware/validate.js';
+import { NotFoundError } from '../errors/AppError.js';
 
-// Prisma Todo → SharedTodo 변환 함수
+const router = Router();
+
 function toSharedTodo(todo: Todo): SharedTodo {
   return {
     ...todo,
@@ -12,8 +14,6 @@ function toSharedTodo(todo: Todo): SharedTodo {
     updatedAt: todo.updatedAt.toISOString(),
   };
 }
-
-const router = Router();
 
 router.get('/', async (_req: Request, res: Response<ApiResponse<SharedTodo[]>>) => {
   const todos = await prisma.todo.findMany({ orderBy: { createdAt: 'desc' } });
@@ -25,13 +25,14 @@ router.get(
   validateId,
   async (
     req: Request<{ id: string }>,
-    res: Response<ApiResponse<SharedTodo> | { error: string }>
+    res: Response<ApiResponse<SharedTodo>>,
+    next: NextFunction
   ) => {
     const id = parseInt(req.params.id, 10);
     const todo = await prisma.todo.findUnique({ where: { id } });
 
     if (!todo) {
-      res.status(404).json({ error: `id ${id}인 할 일을 찾을 수 없습니다.` });
+      next(new NotFoundError('Todo', id));
       return;
     }
 
@@ -58,7 +59,8 @@ router.patch(
   validateBody(isUpdateTodoDto),
   async (
     req: Request<{ id: string }, ApiResponse<SharedTodo>, UpdateTodoDto>,
-    res: Response<ApiResponse<SharedTodo> | { error: string }>
+    res: Response<ApiResponse<SharedTodo>>,
+    next: NextFunction
   ) => {
     const id = parseInt(req.params.id, 10);
     try {
@@ -66,20 +68,24 @@ router.patch(
       res.json({ data: toSharedTodo(todo) });
     } catch (e) {
       if (!isRecordNotFound(e)) throw e;
-      res.status(404).json({ error: `id ${id}인 할 일을 찾을 수 없습니다.` });
+      next(new NotFoundError('Todo', id));
     }
   }
 );
 
-router.delete('/:id', validateId, async (req: Request<{ id: string }>, res: Response) => {
-  const id = parseInt(req.params.id, 10);
-  try {
-    await prisma.todo.delete({ where: { id } });
-    res.status(204).send();
-  } catch (e) {
-    if (!isRecordNotFound(e)) throw e;
-    res.status(404).json({ error: `id ${id}인 할 일을 찾을 수 없습니다.` });
+router.delete(
+  '/:id',
+  validateId,
+  async (req: Request<{ id: string }>, res: Response, next: NextFunction) => {
+    const id = parseInt(req.params.id, 10);
+    try {
+      await prisma.todo.delete({ where: { id } });
+      res.status(204).send();
+    } catch (e) {
+      if (!isRecordNotFound(e)) throw e;
+      next(new NotFoundError('Todo', id));
+    }
   }
-});
+);
 
 export default router;
