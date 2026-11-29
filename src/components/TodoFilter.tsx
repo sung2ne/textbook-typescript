@@ -9,7 +9,7 @@ const FILTER_LABELS: Record<TodoStatus, string> = {
 };
 
 function TodoFilter() {
-  const { state, dispatch } = useTodoContext();
+  const { filter: currentFilter, dispatch } = useTodoContext();
 
   const handleFilterClick = (
     e: MouseEvent<HTMLButtonElement>,
@@ -24,9 +24,9 @@ function TodoFilter() {
       {(Object.keys(FILTER_LABELS) as TodoStatus[]).map((filter) => (
         <button
           key={filter}
-          className={`filter-btn ${state.filter === filter ? 'active' : ''}`}
+          className={`filter-btn ${currentFilter === filter ? 'active' : ''}`}
           onClick={(e) => handleFilterClick(e, filter)}
-          aria-pressed={state.filter === filter}
+          aria-pressed={currentFilter === filter}
         >
           {FILTER_LABELS[filter]}
         </button>

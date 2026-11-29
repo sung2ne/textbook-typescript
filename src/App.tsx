@@ -1,16 +1,37 @@
+import { useEffect } from 'react';
 import { TodoProvider } from './context/TodoContext';
 import { useTodoContext } from './context/TodoContext';
 import TodoForm from './components/TodoForm';
 import TodoFilter from './components/TodoFilter';
 import TodoList from './components/TodoList';
+import useFetch from './hooks/useFetch';
+import { fetchTodos } from './api/todos';
+import { apiTodoToTodo } from './types/todo';
 import './App.css';
 
 function AppContent() {
-  const { fetchState } = useTodoContext();
+  const { todos, dispatch, stats } = useTodoContext();
+
+  const fetchState = useFetch(() => fetchTodos(10));
+
+  useEffect(() => {
+    // 저장된 목록이 비어 있을 때만 API 데이터로 채운다
+    if (
+      fetchState.status === 'success' &&
+      fetchState.data.length > 0 &&
+      todos.length === 0
+    ) {
+      const apiTodos = fetchState.data.map(apiTodoToTodo);
+      dispatch({ type: 'SET_TODOS', payload: apiTodos });
+    }
+  }, [fetchState.status]);
 
   return (
     <div className="app">
       <h1>할 일 앱</h1>
+      <p className="stats">
+        전체 {stats.total}개 · 완료 {stats.completed}개 · 미완료 {stats.active}개
+      </p>
       <TodoForm />
       <TodoFilter />
       {fetchState.status === 'loading' && (

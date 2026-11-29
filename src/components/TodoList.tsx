@@ -2,13 +2,7 @@ import { useTodoContext } from '../context/TodoContext';
 import TodoItem from './TodoItem';
 
 function TodoList() {
-  const { state, dispatch } = useTodoContext();
-
-  const filteredTodos = state.todos.filter((todo) => {
-    if (state.filter === 'active') return !todo.completed;
-    if (state.filter === 'completed') return todo.completed;
-    return true;
-  });
+  const { filteredTodos, dispatch } = useTodoContext();
 
   const handleToggle = (id: number) => {
     dispatch({ type: 'TOGGLE_TODO', payload: id });
